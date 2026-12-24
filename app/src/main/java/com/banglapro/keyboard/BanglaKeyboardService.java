@@ -1,122 +1,133 @@
 package com.banglapro.keyboard;
 
 import android.inputmethodservice.InputMethodService;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.view.View;
 import android.view.Gravity;
-import android.widget.Button;
+import android.view.inputmethod.InputConnection;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.view.inputmethod.InputConnection;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
 
 public class BanglaKeyboardService extends InputMethodService {
 
+    private LinearLayout keyboard;
     private int language = 0;
 
     private final String[][] layouts = {
-        {"ক","খ","গ","ঘ","ঙ","চ","ছ","জ","ঝ","ট",
-         "ঠ","ড","ঢ","ণ","ত","থ","দ","ধ","ন","প",
-         "ফ","ব","ভ","ম","য","র","ল","শ","ষ","স",
-         "হ","ড়","য়","ং","ঃ","অ","আ","ই","ঈ","উ"},
-
-        {"q","w","e","r","t","y","u","i","o","p",
-         "a","s","d","f","g","h","j","k","l",
-         "z","x","c","v","b","n","m"},
-
-        {"q","w","e","r","t","y","u","i","o","p",
-         "a","s","d","f","g","h","j","k","l",
-         "z","x","c","v","b","n","m"}
+        {"qwertyuiop", "asdfghjkl", "zxcvbnm"},
+        {"কখগঘঙচছজঝঞ", "টঠডঢণতথদধন", "পফবভমযরলস"},
+        {"qwertyuiop", "asdfghjkl", "zxcvbnm"}
     };
-
-    private String[] getKeys() {
-        return layouts[language];
-    }
 
     @Override
     public View onCreateInputView() {
         return createKeyboard();
     }
 
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
+
     private View createKeyboard() {
-        LinearLayout main = new LinearLayout(this);
-        main.setOrientation(LinearLayout.VERTICAL);
-        main.setPadding(4, 8, 4, 8);
-        main.setBackgroundColor(Color.BLACK);
+        keyboard = new LinearLayout(this);
+        keyboard.setOrientation(LinearLayout.VERTICAL);
+        keyboard.setPadding(dp(4), dp(5), dp(4), dp(5));
+        keyboard.setBackgroundColor(Color.rgb(25, 25, 25));
 
-        TextView title = new TextView(this);
-        title.setText("Bangla Pro   " +
-                (language == 0 ? "বাংলা" :
-                language == 1 ? "English" : "Italiano"));
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(17);
-        title.setGravity(Gravity.CENTER);
-        main.addView(title);
+        keyboard.setLayoutParams(new LinearLayout.LayoutParams(
+            -1, dp(270)
+        ));
 
-        String[] keys = getKeys();
+        LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setOrientation(LinearLayout.HORIZONTAL);
 
-        int columns = 10;
-        int index = 0;
+        addButton(toolbar, "🌐", 1, () -> {
+            language = (language + 1) % 3;
+            setInputView(createKeyboard());
+        });
 
-        for (int row = 0; row < 4; row++) {
+        String languageName = language == 0 ? "বাংলা" :
+                              language == 1 ? "English" : "Italiano";
+
+        addButton(toolbar, languageName, 3, null);
+        addButton(toolbar, "⌫", 1, () -> deleteText());
+
+        keyboard.addView(toolbar,
+            new LinearLayout.LayoutParams(-1, dp(42)));
+
+        for (String row : layouts[language]) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
 
-            for (int col = 0; col < columns && index < keys.length; col++) {
-                String key = keys[index++];
-                addKey(line, key, 0);
+            for (char c : row.toCharArray()) {
+                String letter = String.valueOf(c);
+
+                addButton(line, letter, 1, () -> typeText(letter));
             }
 
-            main.addView(line);
+            keyboard.addView(line,
+                new LinearLayout.LayoutParams( -1, 0, 1));
         }
 
-        LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
 
-        addKey(controls, "🌐", 1);
-        addKey(controls, "⌫", 2);
-        addKey(controls, "Space", 3);
-        addKey(controls, "Enter", 4);
+        addButton(bottom, "?123", 1, () -> typeText("123"));
+        addButton(bottom, ",", 1, () -> typeText(","));
+        addButton(bottom, "Space", 4, () -> typeText(" "));
+        addButton(bottom, ".", 1, () -> typeText("."));
+        addButton(bottom, "↵", 1, () -> typeText("\n"));
 
-        main.addView(controls);
+        keyboard.addView(bottom,
+            new LinearLayout.LayoutParams(-1, 0, 1));
 
-        return main;
+        return keyboard;
     }
 
-    private void addKey(LinearLayout line, String text, int action) {
-        Button button = new Button(this);
+    private void addButton(LinearLayout parent, String text,
+                           int weight, Runnable action) {
+
+        TextView button = new TextView(this);
         button.setText(text);
         button.setTextColor(Color.WHITE);
-        button.setTextSize(16);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        button.setGravity(Gravity.CENTER);
         button.setTypeface(Typeface.DEFAULT_BOLD);
 
-        int bg = action == 4 ?
-                Color.rgb(230, 180, 0) :
-                Color.rgb(45, 45, 45);
-
-        button.setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(bg));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(text.equals("↵")
+            ? Color.rgb(255, 190, 0)
+            : Color.rgb(65, 65, 65));
+        shape.setCornerRadius(dp(7));
+        button.setBackground(shape);
 
         LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(0, 55, 1);
+            new LinearLayout.LayoutParams(0, -1, weight);
 
-        params.setMargins(2, 3, 2, 3);
-        line.addView(button, params);
+        params.setMargins(dp(2), dp(2), dp(2), dp(2));
+        parent.addView(button, params);
 
-        button.setOnClickListener(v -> {
-            InputConnection ic = getCurrentInputConnection();
-            if (action == 1) {
-                language = (language + 1) % 3;
-                setInputView(createKeyboard());
-            } else if (ic != null && action == 2) {
-                ic.deleteSurroundingText(1, 0);
-            } else if (ic != null && action == 3) {
-                ic.commitText(" ", 1);
-            } else if (ic != null && action == 4) {
-                ic.commitText("\n", 1);
-            } else if (ic != null) {
-                ic.commitText(text, 1);
-            }
-        });
+        if (action != null) {
+            button.setOnClickListener(v -> action.run());
+        }
+    }
+
+    private void typeText(String text) {
+        InputConnection ic = getCurrentInputConnection();
+
+        if (ic != null) {
+            ic.commitText(text, 1);
+        }
+    }
+
+    private void deleteText() {
+        InputConnection ic = getCurrentInputConnection();
+
+        if (ic != null) {
+            ic.deleteSurroundingText(1, 0);
+        }
     }
 }
