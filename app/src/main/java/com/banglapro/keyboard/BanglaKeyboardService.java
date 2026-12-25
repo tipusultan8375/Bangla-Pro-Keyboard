@@ -57,8 +57,10 @@ public class BanglaKeyboardService extends InputMethodService {
             line.setGravity(Gravity.CENTER);
 
             for (String key : row.split(" ")) {
-                addKey(line, key, 1, 48, () -> type(key));
-            }
+    final String selectedKey = key;
+    addKey(line, selectedKey, 1, 48,
+            () -> type(selectedKey));
+}
 
             LinearLayout.LayoutParams p =
                     new LinearLayout.LayoutParams(-1, 0, 1);
