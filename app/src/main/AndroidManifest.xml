@@ -39,6 +39,11 @@
             android:name=".BanglaVoiceActivity"
             android:exported="false" />
 
+        <!-- Clipboard History Activity -->
+        <activity
+            android:name=".BanglaClipboardActivity"
+            android:exported="false" />
+
         <!-- Keyboard Service -->
         <service
             android:name=".BanglaKeyboardService"
