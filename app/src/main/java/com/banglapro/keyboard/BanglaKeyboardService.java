@@ -51,6 +51,17 @@ private View createKeyboard() {
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
     root.setPadding(dp(4),dp(5),dp(4),dp(5));
+    int screenHeight = getResources()
+        .getDisplayMetrics().heightPixels;
+
+int keyboardHeight = (int)(screenHeight * 0.33f);
+
+root.setLayoutParams(
+    new LinearLayout.LayoutParams(
+        -1,
+        keyboardHeight
+    )
+);
     root.setBackgroundColor(Color.rgb(25,26,31));
 
     root.setOnTouchListener((v,e) -> {
