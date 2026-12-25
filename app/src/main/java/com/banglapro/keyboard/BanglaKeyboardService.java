@@ -109,4 +109,37 @@ public class BanglaKeyboardService extends InputMethodService {
             Runnable action) {
 
         TextView key = new TextView(this);
-        key.setText(text
+        key.setText(text);
+        key.setTextColor(Color.WHITE);
+        key.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        key.setTypeface(Typeface.DEFAULT_BOLD);
+        key.setGravity(Gravity.CENTER);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(text.equals("↵")
+                ? Color.rgb(255,190,0)
+                : Color.rgb(62,62,68));
+        bg.setCornerRadius(dp(9));
+
+        key.setBackground(bg);
+
+        LinearLayout.LayoutParams p =
+                new LinearLayout.LayoutParams(0, dp(height), weight);
+
+        p.setMargins(dp(2), dp(2), dp(2), dp(2));
+
+        parent.addView(key, p);
+
+        key.setOnClickListener(v -> action.run());
+    }
+
+    private void type(String text) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.commitText(text, 1);
+    }
+
+    private void backspace() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.deleteSurroundingText(1, 0);
+    }
+}
