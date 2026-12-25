@@ -1,166 +1,258 @@
 package com.banglapro.keyboard;
 
 import android.inputmethodservice.InputMethodService;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.inputmethod.InputConnection;
 import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.widget.Button;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.util.TypedValue;
 
 public class BanglaKeyboardService extends InputMethodService {
 
+    private final int BLACK = Color.rgb(10, 12, 12);
+    private final int DARK = Color.rgb(42, 46, 46);
+    private final int NEON = Color.rgb(57, 255, 20);
+
+    private boolean english = false;
+    private boolean numbers = false;
+
     private LinearLayout keyboard;
-    private int page = 0;
-
-    private final String[][] banglaRows = {
-            {"অ","আ","ই","ঈ","উ","ঊ","এ","ঐ","ও","ঔ"},
-            {"ক","খ","গ","ঘ","ঙ","চ","ছ","জ","ঝ"},
-            {"ট","ঠ","ড","ঢ","ণ","ত","থ","দ","ধ","ন"},
-            {"প","ফ","ব","ভ","ম","য","র","ল","শ","ষ"},
-            {"স","হ","ড়","ঢ়","য়","ং","ঃ","ঁ"}
-    };
-
-    private final String[][] englishRows = {
-            {"q","w","e","r","t","y","u","i","o","p"},
-            {"a","s","d","f","g","h","j","k","l"},
-            {"z","x","c","v","b","n","m"}
-    };
-
-    private final String[][] numberRows = {
-            {"1","2","3","4","5","6","7","8","9","0"},
-            {"@","#","$","%","&","-","+","(",")"},
-            {"*","\"",":",";","!","?","/","."}
-    };
 
     @Override
     public View onCreateInputView() {
-        showKeyboard();
+        createKeyboard();
         return keyboard;
     }
 
-    private void showKeyboard() {
+    private void createKeyboard() {
+
+        SharedPreferences prefs =
+            getSharedPreferences("keyboard_prefs", MODE_PRIVATE);
+
+        int percent = prefs.getInt("height_percent", 133);
+
+        int screenWidth =
+            getResources().getDisplayMetrics().widthPixels;
+
+        int baseHeight = (int)(screenWidth / 4.7f);
+
+        int totalHeight =
+            (int)(baseHeight * 1.65f * percent / 100f);
+
         keyboard = new LinearLayout(this);
         keyboard.setOrientation(LinearLayout.VERTICAL);
-        keyboard.setPadding(4, 8, 4, 8);
-        keyboard.setBackgroundColor(Color.rgb(15, 15, 15));
+        keyboard.setBackgroundColor(BLACK);
+        keyboard.setPadding(dp(4), dp(5), dp(4), dp(5));
+
+        addToolbar();
 
         String[][] rows;
 
-        if (page == 1) {
-            rows = englishRows;
-        } else if (page == 2) {
-            rows = numberRows;
+        if (numbers) {
+            rows = new String[][] {
+                {"1","2","3","4","5","6","7","8","9","0"},
+                {"@","#","$","%","&","-","+","(",")","/"},
+                {"=","*","\"","'",":",";","!","?","৳","."}
+            };
+        } else if (english) {
+            rows = new String[][] {
+                {"q","w","e","r","t","y","u","i","o","p"},
+                {"a","s","d","f","g","h","j","k","l"},
+                {"⇧","z","x","c","v","b","n","m","⌫"}
+            };
         } else {
-            rows = banglaRows;
+            rows = new String[][] {
+                {"ক","খ","গ","ঘ","ঙ","চ","ছ","জ","ঝ","ঞ"},
+                {"ট","ঠ","ড","ঢ","ণ","ত","থ","দ","ধ","ন"},
+                {"প","ফ","ব","ভ","ম","য","র","ল","স","হ"}
+            };
         }
+
+        int rowHeight = Math.max(
+            dp(44),
+            (totalHeight - dp(65)) / 4
+        );
 
         for (String[] row : rows) {
             LinearLayout line = new LinearLayout(this);
-            line.setOrientation(LinearLayout.HORIZONTAL);
             line.setGravity(Gravity.CENTER);
 
             for (String key : row) {
-                addKey(line, key, 1);
+                addKey(line, key, () -> handleKey(key), false);
             }
 
-            keyboard.addView(line, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 55));
+            keyboard.addView(
+                line,
+                new LinearLayout.LayoutParams(
+                    -1,
+                    rowHeight
+                )
+            );
         }
 
         addBottomRow();
+    }
 
-        keyboard.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+    private void addToolbar() {
+
+        LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setGravity(Gravity.CENTER);
+
+        addKey(toolbar, "☷", () -> {
+            numbers = !numbers;
+            createKeyboard();
+        }, true);
+
+        addKey(toolbar, "🌐", () -> {
+            english = !english;
+            numbers = false;
+            createKeyboard();
+        }, true);
+
+        addKey(toolbar, "😊", () -> commit("😊"), true);
+
+        addKey(toolbar, "⌫", this::backspace, true);
+
+        addKey(toolbar, "✓", () -> requestHideSelf(0), true);
+
+        keyboard.addView(
+            toolbar,
+            new LinearLayout.LayoutParams(-1, dp(42))
+        );
     }
 
     private void addBottomRow() {
-        LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setGravity(Gravity.CENTER);
 
-        addKey(line, "বাংলা", 1);
-        addKey(line, "EN", 1);
-        addKey(line, "123", 1);
-        addKey(line, "Space", 2);
-        addKey(line, "⌫", 1);
-        addKey(line, "↵", 1);
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER);
 
-        keyboard.addView(line, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 55));
+        addKey(bottom, "?123", () -> {
+            numbers = !numbers;
+            createKeyboard();
+        }, true);
+
+        addKey(bottom, ",", () -> commit(","), false);
+
+        addKey(bottom, "বাংলা/EN", () -> {
+            english = !english;
+            numbers = false;
+            createKeyboard();
+        }, true);
+
+        addKey(bottom, "Space", () -> commit(" "), false);
+
+        addKey(bottom, ".", () -> commit("."), false);
+
+        addKey(bottom, "↵", this::sendEnter, true);
+
+        keyboard.addView(
+            bottom,
+            new LinearLayout.LayoutParams(-1, dp(48))
+        );
     }
 
-    private void addKey(LinearLayout row, String text, int weight) {
-        TextView key = new TextView(this);
-        key.setText(text);
-        key.setTextColor(Color.WHITE);
-        key.setTextSize(18);
-        key.setTypeface(Typeface.DEFAULT_BOLD);
-        key.setGravity(Gravity.CENTER);
+    private void addKey(
+        LinearLayout row,
+        String label,
+        Runnable action,
+        boolean accent
+    ) {
 
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(45, 45, 45));
-        bg.setCornerRadius(10);
-        bg.setStroke(1, Color.rgb(80, 80, 80));
-        key.setBackground(bg);
+        Button button = new Button(this);
+
+        button.setText(label);
+        button.setAllCaps(false);
+
+        button.setTextSize(
+            TypedValue.COMPLEX_UNIT_SP,
+            16
+        );
+
+        button.setTextColor(
+            accent ? Color.BLACK : Color.WHITE
+        );
+
+        button.setBackgroundTintList(
+            ColorStateList.valueOf(
+                accent ? NEON : DARK
+            )
+        );
 
         LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(0,
-                        ViewGroup.LayoutParams.MATCH_PARENT, weight);
-        params.setMargins(2, 3, 2, 3);
+            new LinearLayout.LayoutParams(
+                0,
+                -1,
+                1
+            );
 
-        row.addView(key, params);
+        params.setMargins(
+            dp(2), dp(2), dp(2), dp(2)
+        );
 
-        key.setOnClickListener(v -> pressKey(text));
+        row.addView(button, params);
+
+        button.setOnClickListener(v -> action.run());
     }
 
-    private void pressKey(String value) {
-        InputConnection ic = getCurrentInputConnection();
+    private void handleKey(String key) {
 
-        switch (value) {
-            case "বাংলা":
-                page = 0;
-                showKeyboard();
-                setInputView(keyboard);
-                return;
-
-            case "EN":
-                page = 1;
-                showKeyboard();
-                setInputView(keyboard);
-                return;
-
-            case "123":
-                page = 2;
-                showKeyboard();
-                setInputView(keyboard);
-                return;
-
-            case "Space":
-                if (ic != null) ic.commitText(" ", 1);
-                return;
-
-            case "⌫":
-                if (ic != null) {
-                    ic.deleteSurroundingText(1, 0);
-                }
-                return;
-
-            case "↵":
-                if (ic != null) {
-                    ic.commitText("\n", 1);
-                }
-                return;
-
-            default:
-                if (ic != null) {
-                    ic.commitText(value, 1);
-                }
+        if ("⌫".equals(key)) {
+            backspace();
+            return;
         }
+
+        if ("⇧".equals(key)) {
+            return;
+        }
+
+        commit(key);
+    }
+
+    private void commit(String text) {
+
+        InputConnection connection =
+            getCurrentInputConnection();
+
+        if (connection != null) {
+            connection.commitText(text, 1);
+        }
+    }
+
+    private void backspace() {
+
+        InputConnection connection =
+            getCurrentInputConnection();
+
+        if (connection != null) {
+            connection.deleteSurroundingText(1, 0);
+        }
+    }
+
+    private void sendEnter() {
+
+        InputConnection connection =
+            getCurrentInputConnection();
+
+        if (connection != null) {
+            connection.sendKeyEvent(
+                new KeyEvent(
+                    KeyEvent.ACTION_DOWN,
+                    KeyEvent.KEYCODE_ENTER
+                )
+            );
+        }
+    }
+
+    private int dp(int value) {
+
+        return (int)(
+            value * getResources()
+                .getDisplayMetrics().density + 0.5f
+        );
     }
 }
