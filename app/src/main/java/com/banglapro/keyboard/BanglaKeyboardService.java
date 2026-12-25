@@ -13,6 +13,8 @@ import android.widget.TextView;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 public class BanglaKeyboardService extends InputMethodService {
 
@@ -22,11 +24,11 @@ public class BanglaKeyboardService extends InputMethodService {
     private final int WHITE = Color.WHITE;
 
     private LinearLayout keyboard;
+    private LinearLayout suggestionRow;
 
     private boolean englishMode = false;
     private boolean symbolMode = false;
-
-    private int keyboardHeight = 133;
+    private boolean extraMode = false;
 
     private StringBuilder phoneticBuffer = new StringBuilder();
 
@@ -44,6 +46,12 @@ public class BanglaKeyboardService extends InputMethodService {
             {"z", "x", "c", "v", "b", "n", "m"}
     };
 
+    private final String[][] extraRows = {
+            {"া", "ি", "ী", "ু", "ূ", "ৃ", "ে", "ৈ"},
+            {"ো", "ৌ", "ং", "ঃ", "ঁ", "্", "়", "ৎ"},
+            {"ক্ষ", "জ্ঞ", "ত্র", "শ্র", "ক্ত", "ন্দ", "ম্ব", "স্ত"}
+    };
+
     private final String[][] symbolRows = {
             {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
             {"@", "#", "$", "%", "&", "-", "+", "(", ")"},
@@ -57,6 +65,7 @@ public class BanglaKeyboardService extends InputMethodService {
     }
 
     private void loadDictionary() {
+
         dictionary.put("ami", "আমি");
         dictionary.put("tumi", "তুমি");
         dictionary.put("apni", "আপনি");
@@ -89,9 +98,9 @@ public class BanglaKeyboardService extends InputMethodService {
         dictionary.put("pani", "পানি");
         dictionary.put("khabar", "খাবার");
         dictionary.put("raat", "রাত");
+        dictionary.put("rat", "রাত");
         dictionary.put("din", "দিন");
         dictionary.put("shokal", "সকাল");
-        dictionary.put("rat", "রাত");
         dictionary.put("hobe", "হবে");
         dictionary.put("korbo", "করবো");
         dictionary.put("koro", "করো");
@@ -99,7 +108,6 @@ public class BanglaKeyboardService extends InputMethodService {
         dictionary.put("jacchi", "যাচ্ছি");
         dictionary.put("jabo", "যাবো");
         dictionary.put("ashbo", "আসবো");
-        dictionary.put("amar", "আমার");
         dictionary.put("tahole", "তাহলে");
         dictionary.put("ekhon", "এখন");
         dictionary.put("ajke", "আজকে");
@@ -115,6 +123,7 @@ public class BanglaKeyboardService extends InputMethodService {
 
     @Override
     public View onCreateInputView() {
+
         keyboard = new LinearLayout(this);
         keyboard.setOrientation(LinearLayout.VERTICAL);
         keyboard.setBackgroundColor(BLACK);
@@ -126,22 +135,21 @@ public class BanglaKeyboardService extends InputMethodService {
     }
 
     private void refreshHeight() {
+
         SharedPreferences prefs =
                 getSharedPreferences("BanglaProSettings", MODE_PRIVATE);
 
-        keyboardHeight = prefs.getInt("keyboard_height", 133);
+        int height = prefs.getInt("keyboard_height", 133);
 
-        if (keyboardHeight < 100 || keyboardHeight > 170) {
-            keyboardHeight = 133;
+        if (height < 100 || height > 170) {
+            height = 133;
         }
 
         int screenHeight =
                 getResources().getDisplayMetrics().heightPixels;
 
-        int baseHeight = (int) (screenHeight * 0.32f);
-
         int totalHeight =
-                baseHeight * keyboardHeight / 100;
+                (int) (screenHeight * 0.32f * height / 100f);
 
         keyboard.setLayoutParams(
                 new android.view.ViewGroup.LayoutParams(
@@ -149,9 +157,11 @@ public class BanglaKeyboardService extends InputMethodService {
     }
 
     private void buildKeyboard() {
+
         keyboard.removeAllViews();
 
         addToolbar();
+        addSuggestionBar();
 
         String[][] rows;
 
@@ -159,6 +169,8 @@ public class BanglaKeyboardService extends InputMethodService {
             rows = symbolRows;
         } else if (englishMode) {
             rows = englishRows;
+        } else if (extraMode) {
+            rows = extraRows;
         } else {
             rows = banglaRows;
         }
@@ -168,24 +180,34 @@ public class BanglaKeyboardService extends InputMethodService {
         }
 
         addBottomRow();
+        updateSuggestions();
     }
 
     private void addToolbar() {
+
         LinearLayout toolbar = new LinearLayout(this);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        toolbar.setGravity(Gravity.CENTER);
 
         addToolbarButton(toolbar, "☷", () -> {
             symbolMode = !symbolMode;
+            extraMode = false;
             buildKeyboard();
         });
 
-        addToolbarButton(toolbar,
-                englishMode ? "বাংলা" : "EN",
-                () -> {
-                    englishMode = !englishMode;
-                    symbolMode = false;
-                    buildKeyboard();
-                });
+        addToolbarButton(toolbar, "EN/বাং", () -> {
+            englishMode = !englishMode;
+            symbolMode = false;
+            extraMode = false;
+            phoneticBuffer.setLength(0);
+            buildKeyboard();
+        });
+
+        addToolbarButton(toolbar, "কার", () -> {
+            extraMode = !extraMode;
+            englishMode = false;
+            symbolMode = false;
+            buildKeyboard();
+        });
 
         addToolbarButton(toolbar, "😊", () ->
                 commitText("😊"));
@@ -198,17 +220,109 @@ public class BanglaKeyboardService extends InputMethodService {
                 new LinearLayout.LayoutParams(-1, dp(42)));
     }
 
+    private void addSuggestionBar() {
+
+        suggestionRow = new LinearLayout(this);
+        suggestionRow.setGravity(Gravity.CENTER);
+        suggestionRow.setPadding(dp(3), dp(2), dp(3), dp(2));
+
+        keyboard.addView(suggestionRow,
+                new LinearLayout.LayoutParams(-1, dp(38)));
+    }
+
+    private void updateSuggestions() {
+
+        if (suggestionRow == null) return;
+
+        suggestionRow.removeAllViews();
+
+        if (!englishMode || phoneticBuffer.length() == 0) {
+
+            addSuggestion("বাংলা", () -> {});
+            addSuggestion("English", () -> {});
+            addSuggestion("😊", () -> commitText("😊"));
+
+            return;
+        }
+
+        String prefix = phoneticBuffer.toString().toLowerCase();
+
+        List<String> suggestions = new ArrayList<>();
+
+        for (Map.Entry<String, String> entry : dictionary.entrySet()) {
+
+            if (entry.getKey().startsWith(prefix)) {
+                suggestions.add(entry.getValue());
+            }
+        }
+
+        int count = 0;
+
+        for (String word : suggestions) {
+
+            if (count >= 3) break;
+
+            final String selectedWord = word;
+
+            addSuggestion(selectedWord, () ->
+                    selectSuggestion(selectedWord));
+
+            count++;
+        }
+
+        if (count == 0) {
+            addSuggestion("লিখুন...", () -> {});
+        }
+    }
+
+    private void addSuggestion(String text, Runnable action) {
+
+        TextView item = new TextView(this);
+
+        item.setText(text);
+        item.setTextColor(GREEN);
+        item.setTextSize(15);
+        item.setGravity(Gravity.CENTER);
+        item.setBackground(background(DARK, 7));
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(0, -1, 1);
+
+        params.setMargins(dp(2), dp(2), dp(2), dp(2));
+
+        suggestionRow.addView(item, params);
+
+        item.setOnClickListener(v -> action.run());
+    }
+
+    private void selectSuggestion(String banglaWord) {
+
+        InputConnection connection = getCurrentInputConnection();
+
+        if (connection != null && phoneticBuffer.length() > 0) {
+
+            connection.deleteSurroundingText(
+                    phoneticBuffer.length(), 0);
+
+            connection.commitText(banglaWord, 1);
+
+            phoneticBuffer.setLength(0);
+            updateSuggestions();
+        }
+    }
+
     private void addToolbarButton(
             LinearLayout parent,
             String text,
             Runnable action) {
 
         TextView button = new TextView(this);
+
         button.setText(text);
         button.setTextColor(GREEN);
-        button.setTextSize(17);
+        button.setTextSize(15);
         button.setGravity(Gravity.CENTER);
-        button.setBackground(background(DARK, 9));
+        button.setBackground(background(DARK, 8));
 
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(0, -1, 1);
@@ -216,22 +330,25 @@ public class BanglaKeyboardService extends InputMethodService {
         params.setMargins(dp(2), dp(2), dp(2), dp(2));
 
         parent.addView(button, params);
+
         button.setOnClickListener(v -> action.run());
     }
 
     private void addKeyRow(String[] keys) {
+
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         row.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         for (String key : keys) {
+
             TextView button = new TextView(this);
 
             button.setText(key);
             button.setTextColor(WHITE);
-            button.setTextSize(18);
-            button.setGravity(Gravity.CENTER);
+            button.setTextSize(17);
             button.setTypeface(null, Typeface.BOLD);
+            button.setGravity(Gravity.CENTER);
             button.setBackground(background(DARK, 7));
 
             LinearLayout.LayoutParams params =
@@ -242,6 +359,7 @@ public class BanglaKeyboardService extends InputMethodService {
             row.addView(button, params);
 
             button.setOnClickListener(v -> {
+
                 if (englishMode && !symbolMode) {
                     typePhonetic(key);
                 } else {
@@ -255,59 +373,79 @@ public class BanglaKeyboardService extends InputMethodService {
     }
 
     private void typePhonetic(String key) {
+
         phoneticBuffer.append(key);
         commitText(key);
+
+        updateSuggestions();
     }
 
     private void convertPhoneticWord() {
+
         if (phoneticBuffer.length() == 0) return;
 
         String word = phoneticBuffer.toString().toLowerCase();
 
         String bangla = dictionary.get(word);
 
-        if (bangla != null) {
-            InputConnection connection = getCurrentInputConnection();
+        InputConnection connection = getCurrentInputConnection();
 
-            if (connection != null) {
-                connection.deleteSurroundingText(word.length(), 0);
+        if (connection != null) {
+
+            connection.deleteSurroundingText(word.length(), 0);
+
+            if (bangla != null) {
                 connection.commitText(bangla, 1);
+            } else {
+                connection.commitText(word, 1);
             }
         }
 
         phoneticBuffer.setLength(0);
+        updateSuggestions();
     }
 
     private void addBottomRow() {
+
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         row.setPadding(dp(3), dp(3), dp(3), dp(3));
 
         addBottomButton(row, "?123", () -> {
             symbolMode = !symbolMode;
+            extraMode = false;
+            buildKeyboard();
+        }, 1);
+
+        addBottomButton(row, "বাং", () -> {
+            englishMode = false;
+            symbolMode = false;
+            extraMode = false;
+            phoneticBuffer.setLength(0);
             buildKeyboard();
         }, 1);
 
         addBottomButton(row, "🌐", () -> {
             englishMode = !englishMode;
             symbolMode = false;
+            extraMode = false;
             phoneticBuffer.setLength(0);
             buildKeyboard();
         }, 1);
 
-        addBottomButton(row, ",", () ->
-                commitText(","), 1);
-
         addBottomButton(row, "SPACE", () -> {
-            convertPhoneticWord();
+            if (englishMode) {
+                convertPhoneticWord();
+            }
             commitText(" ");
         }, 4);
 
-        addBottomButton(row, ".", () ->
-                commitText("."), 1);
+        addBottomButton(row, "⌫", this::deleteCharacter, 1);
 
         addBottomButton(row, "↵", () -> {
-            convertPhoneticWord();
+            if (englishMode) {
+                convertPhoneticWord();
+            }
             commitText("\n");
         }, 1);
 
@@ -326,7 +464,7 @@ public class BanglaKeyboardService extends InputMethodService {
         button.setText(text);
         button.setTextColor(
                 text.equals("SPACE") ? GREEN : WHITE);
-        button.setTextSize(14);
+        button.setTextSize(13);
         button.setGravity(Gravity.CENTER);
         button.setBackground(background(DARK, 8));
 
@@ -336,10 +474,29 @@ public class BanglaKeyboardService extends InputMethodService {
         params.setMargins(dp(2), dp(2), dp(2), dp(2));
 
         parent.addView(button, params);
+
         button.setOnClickListener(v -> action.run());
     }
 
+    private void deleteCharacter() {
+
+        InputConnection connection = getCurrentInputConnection();
+
+        if (connection != null) {
+
+            if (englishMode && phoneticBuffer.length() > 0) {
+                phoneticBuffer.deleteCharAt(
+                        phoneticBuffer.length() - 1);
+            }
+
+            connection.deleteSurroundingText(1, 0);
+
+            updateSuggestions();
+        }
+    }
+
     private void commitText(String text) {
+
         InputConnection connection = getCurrentInputConnection();
 
         if (connection != null) {
@@ -347,27 +504,17 @@ public class BanglaKeyboardService extends InputMethodService {
         }
     }
 
-    private void deleteCharacter() {
-        InputConnection connection = getCurrentInputConnection();
-
-        if (connection != null) {
-            if (phoneticBuffer.length() > 0) {
-                phoneticBuffer.deleteCharAt(
-                        phoneticBuffer.length() - 1);
-            }
-
-            connection.deleteSurroundingText(1, 0);
-        }
-    }
-
     private GradientDrawable background(int color, int radius) {
+
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radius));
+
         return drawable;
     }
 
     private int dp(int value) {
+
         return (int) (value *
                 getResources().getDisplayMetrics().density);
     }
