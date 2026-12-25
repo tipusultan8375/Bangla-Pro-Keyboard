@@ -32,8 +32,11 @@ public class BanglaKeyboardService extends InputMethodService {
         root.setPadding(dp(5), dp(6), dp(5), dp(6));
         root.setBackgroundColor(Color.rgb(22,22,25));
 
+        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        int keyboardHeight = Math.min(dp(380), (int)(screenHeight * 0.42f));
+
         root.setLayoutParams(new LinearLayout.LayoutParams(
-                -1, dp(290)));
+                -1, keyboardHeight));
 
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
@@ -54,8 +57,7 @@ public class BanglaKeyboardService extends InputMethodService {
             line.setGravity(Gravity.CENTER);
 
             for (String key : row.split(" ")) {
-                addKey(line, key, 1, 48,
-                        () -> type(key));
+                addKey(line, key, 1, 48, () -> type(key));
             }
 
             LinearLayout.LayoutParams p =
