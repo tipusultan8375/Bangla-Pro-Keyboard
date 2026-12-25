@@ -1,14 +1,34 @@
-Bangla Pro Keyboard
+# Bangla Pro Keyboard
 
-A beautiful Bangla and English keyboard for Android.
+Bangla Pro is an Android keyboard project.
 
-Features
+## Features
 
-- Bangla typing
-- English QWERTY keyboard
-- Dark themes
-- Emoji support
-- Phonetic Bangla typing
-- Custom keyboard design
+- Bangla keyboard layout
+- English keyboard layout
+- Bengali number layout
+- Emoji keyboard
+- Clipboard paste
+- Dark mode
+- Keyboard height settings
+- Font size settings
 
-Version: 1.0
+## Package Name
+
+com.banglapro.keyboard
+
+## Minimum Android Version
+
+Android 6.0 (API 23)
+
+## Build APK
+
+1. Open the repository on GitHub.
+2. Go to Actions.
+3. Select Build Bangla Pro Keyboard.
+4. Run the workflow.
+5. Download the APK from Artifacts.
+
+## Note
+
+This is an initial starter project. More features will be added in future updates.
