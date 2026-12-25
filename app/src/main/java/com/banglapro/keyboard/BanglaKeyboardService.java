@@ -41,6 +41,7 @@ public class BanglaKeyboardService extends InputMethodService {
 
     private BroadcastReceiver emojiReceiver;
     private BroadcastReceiver voiceReceiver;
+    private BroadcastReceiver clipboardReceiver;
 
     private final String[][] banglaRows = {
             {"অ", "আ", "ই", "ঈ", "উ", "ঊ", "এ", "ঐ"},
@@ -73,6 +74,7 @@ public class BanglaKeyboardService extends InputMethodService {
         loadDictionary();
         registerEmojiReceiver();
         registerVoiceReceiver();
+        registerClipboardReceiver();
     }
 
     private void registerEmojiReceiver() {
@@ -80,7 +82,6 @@ public class BanglaKeyboardService extends InputMethodService {
         emojiReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-
                 String emoji = intent.getStringExtra("selected_emoji");
 
                 if (emoji != null && !emoji.isEmpty()) {
@@ -100,11 +101,9 @@ public class BanglaKeyboardService extends InputMethodService {
         voiceReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-
                 String voiceText = intent.getStringExtra("voice_text");
 
                 if (voiceText != null && !voiceText.isEmpty()) {
-
                     phoneticBuffer.setLength(0);
                     commitText(voiceText + " ");
                     updateSuggestions();
@@ -115,6 +114,29 @@ public class BanglaKeyboardService extends InputMethodService {
         registerAppReceiver(
                 voiceReceiver,
                 getPackageName() + ".VOICE_RESULT"
+        );
+    }
+
+    // Clipboard থেকে নির্বাচিত লেখা গ্রহণ
+    private void registerClipboardReceiver() {
+
+        clipboardReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+
+                String text = intent.getStringExtra("clipboard_text");
+
+                if (text != null && !text.isEmpty()) {
+                    phoneticBuffer.setLength(0);
+                    commitText(text);
+                    updateSuggestions();
+                }
+            }
+        };
+
+        registerAppReceiver(
+                clipboardReceiver,
+                getPackageName() + ".CLIPBOARD_SELECTED"
         );
     }
 
@@ -148,26 +170,35 @@ public class BanglaKeyboardService extends InputMethodService {
             voiceReceiver = null;
         }
 
+        if (clipboardReceiver != null) {
+            unregisterReceiver(clipboardReceiver);
+            clipboardReceiver = null;
+        }
+
         super.onDestroy();
     }
 
     private void openEmojiPanel() {
-
         Intent intent = new Intent(this, BanglaEmojiActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(intent);
     }
 
     private void openVoicePanel() {
-
         Intent intent = new Intent(this, BanglaVoiceActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(intent);
     }
 
     private void openGifPanel() {
-
         Intent intent = new Intent(this, BanglaGifActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+    }
+
+    // Clipboard History খুলবে
+    private void openClipboardPanel() {
+        Intent intent = new Intent(this, BanglaClipboardActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(intent);
     }
@@ -260,8 +291,8 @@ public class BanglaKeyboardService extends InputMethodService {
                 (int) (screenHeight * 0.32f * height / 100f);
 
         keyboard.setLayoutParams(
-                new android.view.ViewGroup.LayoutParams(
-                        -1, totalHeight));
+                new android.view.ViewGroup.LayoutParams(-1, totalHeight)
+        );
     }
 
     private void buildKeyboard() {
@@ -323,12 +354,17 @@ public class BanglaKeyboardService extends InputMethodService {
 
         addToolbarButton(toolbar, "🎤", this::openVoicePanel);
 
+        // Clipboard History Button
+        addToolbarButton(toolbar, "📋", this::openClipboardPanel);
+
         addToolbarButton(toolbar, "⌫", this::deleteCharacter);
 
         addToolbarButton(toolbar, "▼", () -> requestHideSelf(0));
 
-        keyboard.addView(toolbar,
-                new LinearLayout.LayoutParams(-1, dp(42)));
+        keyboard.addView(
+                toolbar,
+                new LinearLayout.LayoutParams(-1, dp(42))
+        );
     }
 
     private void addSuggestionBar() {
@@ -337,8 +373,10 @@ public class BanglaKeyboardService extends InputMethodService {
         suggestionRow.setGravity(Gravity.CENTER);
         suggestionRow.setPadding(dp(3), dp(2), dp(3), dp(2));
 
-        keyboard.addView(suggestionRow,
-                new LinearLayout.LayoutParams(-1, dp(38)));
+        keyboard.addView(
+                suggestionRow,
+                new LinearLayout.LayoutParams(-1, dp(38))
+        );
     }
 
     private void updateSuggestions() {
@@ -453,7 +491,8 @@ public class BanglaKeyboardService extends InputMethodService {
         if (connection != null && phoneticBuffer.length() > 0) {
 
             connection.deleteSurroundingText(
-                    phoneticBuffer.length(), 0);
+                    phoneticBuffer.length(), 0
+            );
 
             connection.commitText(banglaWord, 1);
 
@@ -519,8 +558,10 @@ public class BanglaKeyboardService extends InputMethodService {
             });
         }
 
-        keyboard.addView(row,
-                new LinearLayout.LayoutParams(-1, 0, 1));
+        keyboard.addView(
+                row,
+                new LinearLayout.LayoutParams(-1, 0, 1)
+        );
     }
 
     private void typePhonetic(String key) {
@@ -604,8 +645,10 @@ public class BanglaKeyboardService extends InputMethodService {
 
         }, 1);
 
-        keyboard.addView(row,
-                new LinearLayout.LayoutParams(-1, dp(48)));
+        keyboard.addView(
+                row,
+                new LinearLayout.LayoutParams(-1, dp(48))
+        );
     }
 
     private void addBottomButton(
@@ -618,7 +661,8 @@ public class BanglaKeyboardService extends InputMethodService {
 
         button.setText(text);
         button.setTextColor(
-                text.equals("SPACE") ? GREEN : WHITE);
+                text.equals("SPACE") ? GREEN : WHITE
+        );
         button.setTextSize(13);
         button.setGravity(Gravity.CENTER);
         button.setBackground(background(DARK, 8));
@@ -641,7 +685,8 @@ public class BanglaKeyboardService extends InputMethodService {
 
             if (englishMode && phoneticBuffer.length() > 0) {
                 phoneticBuffer.deleteCharAt(
-                        phoneticBuffer.length() - 1);
+                        phoneticBuffer.length() - 1
+                );
             }
 
             connection.deleteSurroundingText(1, 0);
