@@ -40,6 +40,7 @@ public class BanglaKeyboardService extends InputMethodService {
     private final Map<String, String> dictionary = new HashMap<>();
 
     private BroadcastReceiver emojiReceiver;
+    private BroadcastReceiver voiceReceiver;
 
     private final String[][] banglaRows = {
             {"অ", "আ", "ই", "ঈ", "উ", "ঊ", "এ", "ঐ"},
@@ -71,6 +72,7 @@ public class BanglaKeyboardService extends InputMethodService {
 
         loadDictionary();
         registerEmojiReceiver();
+        registerVoiceReceiver();
     }
 
     private void registerEmojiReceiver() {
@@ -87,18 +89,49 @@ public class BanglaKeyboardService extends InputMethodService {
             }
         };
 
-        IntentFilter filter = new IntentFilter(
+        registerAppReceiver(
+                emojiReceiver,
                 getPackageName() + ".EMOJI_SELECTED"
         );
+    }
+
+    private void registerVoiceReceiver() {
+
+        voiceReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+
+                String voiceText = intent.getStringExtra("voice_text");
+
+                if (voiceText != null && !voiceText.isEmpty()) {
+
+                    phoneticBuffer.setLength(0);
+                    commitText(voiceText + " ");
+                    updateSuggestions();
+                }
+            }
+        };
+
+        registerAppReceiver(
+                voiceReceiver,
+                getPackageName() + ".VOICE_RESULT"
+        );
+    }
+
+    private void registerAppReceiver(
+            BroadcastReceiver receiver,
+            String action) {
+
+        IntentFilter filter = new IntentFilter(action);
 
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(
-                    emojiReceiver,
+                    receiver,
                     filter,
                     Context.RECEIVER_NOT_EXPORTED
             );
         } else {
-            registerReceiver(emojiReceiver, filter);
+            registerReceiver(receiver, filter);
         }
     }
 
@@ -110,18 +143,32 @@ public class BanglaKeyboardService extends InputMethodService {
             emojiReceiver = null;
         }
 
+        if (voiceReceiver != null) {
+            unregisterReceiver(voiceReceiver);
+            voiceReceiver = null;
+        }
+
         super.onDestroy();
     }
 
     private void openEmojiPanel() {
 
-        Intent intent = new Intent(
-                this,
-                BanglaEmojiActivity.class
-        );
-
+        Intent intent = new Intent(this, BanglaEmojiActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+    }
 
+    private void openVoicePanel() {
+
+        Intent intent = new Intent(this, BanglaVoiceActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+    }
+
+    private void openGifPanel() {
+
+        Intent intent = new Intent(this, BanglaGifActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(intent);
     }
 
@@ -272,6 +319,10 @@ public class BanglaKeyboardService extends InputMethodService {
 
         addToolbarButton(toolbar, "😊", this::openEmojiPanel);
 
+        addToolbarButton(toolbar, "GIF", this::openGifPanel);
+
+        addToolbarButton(toolbar, "🎤", this::openVoicePanel);
+
         addToolbarButton(toolbar, "⌫", this::deleteCharacter);
 
         addToolbarButton(toolbar, "▼", () -> requestHideSelf(0));
@@ -328,7 +379,6 @@ public class BanglaKeyboardService extends InputMethodService {
                 if (count >= 3) break;
 
                 addSuggestion(word, () -> selectSuggestion(word));
-
                 count++;
             }
 
@@ -476,9 +526,7 @@ public class BanglaKeyboardService extends InputMethodService {
     private void typePhonetic(String key) {
 
         phoneticBuffer.append(key);
-
         commitText(key);
-
         updateSuggestions();
     }
 
@@ -499,7 +547,6 @@ public class BanglaKeyboardService extends InputMethodService {
         if (connection != null) {
 
             connection.deleteSurroundingText(word.length(), 0);
-
             connection.commitText(bangla, 1);
         }
 
@@ -593,13 +640,11 @@ public class BanglaKeyboardService extends InputMethodService {
         if (connection != null) {
 
             if (englishMode && phoneticBuffer.length() > 0) {
-
                 phoneticBuffer.deleteCharAt(
                         phoneticBuffer.length() - 1);
             }
 
             connection.deleteSurroundingText(1, 0);
-
             updateSuggestions();
         }
     }
