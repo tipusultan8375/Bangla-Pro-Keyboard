@@ -252,8 +252,17 @@ public class BanglaKeyboardService extends InputMethodService {
         for (Map.Entry<String, String> entry : dictionary.entrySet()) {
 
             if (entry.getKey().startsWith(prefix)) {
-                suggestions.add(entry.getValue());
+                if (!suggestions.contains(entry.getValue())) {
+                    suggestions.add(entry.getValue());
+                }
             }
+        }
+
+        // Autocorrect suggestion
+        String corrected = BanglaAutoCorrect.correct(prefix);
+
+        if (!corrected.equals(prefix)) {
+            suggestions.add(0, corrected);
         }
 
         int count = 0;
@@ -295,7 +304,7 @@ public class BanglaKeyboardService extends InputMethodService {
         item.setOnClickListener(v -> action.run());
     }
 
-    private void selectSuggestion(String banglaWord) {
+    private void selectSuggestion(String selectedWord) {
 
         InputConnection connection = getCurrentInputConnection();
 
@@ -304,7 +313,7 @@ public class BanglaKeyboardService extends InputMethodService {
             connection.deleteSurroundingText(
                     phoneticBuffer.length(), 0);
 
-            connection.commitText(banglaWord, 1);
+            connection.commitText(selectedWord, 1);
 
             phoneticBuffer.setLength(0);
             updateSuggestions();
@@ -395,9 +404,15 @@ public class BanglaKeyboardService extends InputMethodService {
             connection.deleteSurroundingText(word.length(), 0);
 
             if (bangla != null) {
+
                 connection.commitText(bangla, 1);
+
             } else {
-                connection.commitText(word, 1);
+
+                // Apply English autocorrect if no Bangla match
+                String corrected = BanglaAutoCorrect.correct(word);
+
+                connection.commitText(corrected, 1);
             }
         }
 
