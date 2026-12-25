@@ -4,269 +4,168 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
 import android.content.Context;
+import android.view.View;
+import android.view.Gravity;
+import android.view.inputmethod.InputMethodManager;
+import android.provider.Settings;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Button;
 
 public class MainActivity extends Activity {
 
-    private LinearLayout mainLayout;
-
-    private final int BACKGROUND = Color.rgb(10, 10, 10);
-    private final int CARD = Color.rgb(35, 35, 35);
-    private final int GREEN = Color.rgb(0, 255, 120);
+    private final int BLACK = Color.rgb(12, 12, 12);
+    private final int DARK = Color.rgb(35, 35, 35);
+    private final int GREEN = Color.rgb(57, 255, 20);
     private final int WHITE = Color.WHITE;
-    private final int GRAY = Color.LTGRAY;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        createHomePage();
-    }
-
-    private GradientDrawable rounded(int color, int radius) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(radius);
-        return drawable;
-    }
-
-    private TextView createText(String value, int size, int color) {
-        TextView text = new TextView(this);
-        text.setText(value);
-        text.setTextSize(size);
-        text.setTextColor(color);
-        text.setGravity(Gravity.CENTER);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
-        return text;
-    }
-
-    private void createHomePage() {
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(BACKGROUND);
+        scroll.setBackgroundColor(BLACK);
 
-        mainLayout = new LinearLayout(this);
-        mainLayout.setOrientation(LinearLayout.VERTICAL);
-        mainLayout.setPadding(22, 35, 22, 30);
+        LinearLayout main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.VERTICAL);
+        main.setPadding(dp(22), dp(35), dp(22), dp(25));
 
-        scroll.addView(mainLayout);
+        scroll.addView(main);
 
-        TextView logo = createText(
-                "বাংলা PRO", 38, GREEN
-        );
-        mainLayout.addView(logo);
+        TextView logo = new TextView(this);
+        logo.setText("BANGLA PRO");
+        logo.setTextColor(GREEN);
+        logo.setTextSize(32);
+        logo.setTypeface(null, Typeface.BOLD);
+        logo.setGravity(Gravity.CENTER);
 
-        TextView subtitle = createText(
-                "SMART BANGLA KEYBOARD", 13, WHITE
-        );
-        subtitle.setPadding(0, 8, 0, 25);
-        mainLayout.addView(subtitle);
+        main.addView(logo);
 
-        TextView welcome = createText(
-                "Welcome to Bangla Pro", 22, WHITE
-        );
-        welcome.setPadding(0, 15, 0, 20);
-        mainLayout.addView(welcome);
+        TextView subtitle = new TextView(this);
+        subtitle.setText("PREMIUM KEYBOARD");
+        subtitle.setTextColor(WHITE);
+        subtitle.setTextSize(13);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setPadding(0, dp(5), 0, dp(30));
 
-        addCard(
-                "⌨",
-                "Enable Keyboard",
-                "Activate Bangla Pro on your phone",
-                this::enableKeyboard
-        );
+        main.addView(subtitle);
 
-        addCard(
-                "✓",
-                "Select Keyboard",
-                "Choose Bangla Pro as your keyboard",
-                this::selectKeyboard
-        );
+        addButton(main, "ENABLE KEYBOARD", () ->
+                startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
 
-        addCard(
-                "⚙",
-                "Keyboard Settings",
-                "Customize your keyboard",
-                this::openSettings
-        );
+        addButton(main, "SELECT KEYBOARD", () -> {
+            InputMethodManager imm =
+                    (InputMethodManager) getSystemService(
+                            Context.INPUT_METHOD_SERVICE);
 
-        TextView preview = createText(
-                "বাংলা লিখুন সহজে ❤️", 25, GREEN
-        );
-        preview.setPadding(0, 30, 0, 30);
-        mainLayout.addView(preview);
+            if (imm != null) {
+                imm.showInputMethodPicker();
+            }
+        });
 
-        addDeveloperSection();
+        addButton(main, "KEYBOARD SETTINGS", () ->
+                startActivity(new Intent(
+                        MainActivity.this,
+                        KeyboardSettingsActivity.class)));
+
+        TextView infoTitle = new TextView(this);
+        infoTitle.setText("DEVELOPER INFORMATION");
+        infoTitle.setTextColor(GREEN);
+        infoTitle.setTextSize(18);
+        infoTitle.setTypeface(null, Typeface.BOLD);
+        infoTitle.setPadding(0, dp(35), 0, dp(15));
+
+        main.addView(infoTitle);
+
+        addInfo(main, "Developer", "HM TIPU SULTAN");
+        addInfo(main, "Facebook", "@tipusultan8375");
+        addInfo(main, "TikTok", "@tipusultan8375");
+        addInfo(main, "Location",
+                "SHIBCHER-MADARIPUR, DHAKA, BANGLADESH");
+
+        TextView copyright = new TextView(this);
+        copyright.setText("© 2026 Bangla Pro Keyboard");
+        copyright.setTextColor(Color.GRAY);
+        copyright.setGravity(Gravity.CENTER);
+        copyright.setPadding(0, dp(35), 0, dp(10));
+
+        main.addView(copyright);
 
         setContentView(scroll);
     }
 
-    private void addCard(
-            String icon,
-            String title,
-            String description,
-            Runnable action
-    ) {
+    private void addButton(
+            LinearLayout parent,
+            String text,
+            Runnable action) {
 
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(18, 18, 18, 18);
-        card.setBackground(rounded(CARD, 20));
+        Button button = new Button(this);
+        button.setText(text);
+        button.setTextColor(BLACK);
+        button.setTextSize(15);
+        button.setTypeface(null, Typeface.BOLD);
+        button.setAllCaps(false);
+        button.setBackground(background(GREEN, 16));
 
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(
-                        -1, -2
-                );
+                        -1, dp(58));
 
-        params.setMargins(0, 10, 0, 10);
+        params.setMargins(0, dp(9), 0, dp(9));
 
-        TextView heading = createText(
-                icon + "  " + title, 20, GREEN
-        );
+        parent.addView(button, params);
 
-        TextView detail = createText(
-                description, 13, WHITE
-        );
-
-        detail.setPadding(0, 12, 0, 5);
-
-        card.addView(heading);
-        card.addView(detail);
-
-        card.setOnClickListener(v -> action.run());
-
-        mainLayout.addView(card, params);
+        button.setOnClickListener(v -> action.run());
     }
 
-    private void addDeveloperSection() {
+    private void addInfo(
+            LinearLayout parent,
+            String title,
+            String value) {
 
-        LinearLayout developerCard = new LinearLayout(this);
-        developerCard.setOrientation(LinearLayout.VERTICAL);
-        developerCard.setPadding(20, 22, 20, 22);
-        developerCard.setBackground(rounded(CARD, 22));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(15), dp(12), dp(15), dp(12));
+        box.setBackground(background(DARK, 12));
 
-        TextView heading = createText(
-                "DEVELOPER INFORMATION", 19, GREEN
-        );
+        TextView heading = new TextView(this);
+        heading.setText(title);
+        heading.setTextColor(GREEN);
+        heading.setTextSize(13);
 
-        heading.setPadding(0, 0, 0, 20);
-        developerCard.addView(heading);
+        TextView detail = new TextView(this);
+        detail.setText(value);
+        detail.setTextColor(WHITE);
+        detail.setTextSize(15);
 
-        addDeveloperText(
-                developerCard,
-                "DEVELOPER",
-                "HM TIPU SULTAN"
-        );
-
-        addDeveloperText(
-                developerCard,
-                "FACEBOOK",
-                "@tipusultan8375"
-        );
-
-        addDeveloperText(
-                developerCard,
-                "TIKTOK",
-                "@tipusultan8375"
-        );
-
-        addDeveloperText(
-                developerCard,
-                "LOCATION",
-                "SHIBCHER - MADARIPUR,\nDHAKA, BANGLADESH"
-        );
-
-        TextView copyright = createText(
-                "© 2026 Bangla Pro Keyboard", 12, GRAY
-        );
-
-        copyright.setPadding(0, 22, 0, 0);
-        developerCard.addView(copyright);
+        box.addView(heading);
+        box.addView(detail);
 
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(-1, -2);
 
-        params.setMargins(0, 20, 0, 10);
+        params.setMargins(0, dp(5), 0, dp(5));
 
-        mainLayout.addView(developerCard, params);
+        parent.addView(box, params);
     }
 
-    private void addDeveloperText(
-            LinearLayout parent,
-            String label,
-            String value
-    ) {
+    private GradientDrawable background(
+            int color,
+            int radius) {
 
-        TextView text = new TextView(this);
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
 
-        text.setText(label + "\n" + value);
-        text.setTextColor(WHITE);
-        text.setTextSize(15);
-        text.setGravity(Gravity.CENTER);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
-        text.setPadding(0, 10, 0, 12);
-
-        parent.addView(text);
+        return drawable;
     }
 
-    private void enableKeyboard() {
-
-        Intent intent = new Intent(
-                android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS
-        );
-
-        startActivity(intent);
+    private int dp(int value) {
+        return (int) (value *
+                getResources().getDisplayMetrics().density);
     }
-
-    private void selectKeyboard() {
-
-        InputMethodManager imm =
-                (InputMethodManager) getSystemService(
-                        Context.INPUT_METHOD_SERVICE
-                );
-
-        if (imm != null) {
-            imm.showInputMethodPicker();
-        }
-    }
-
-    private void openSettings() {
-
-        String[] options = {
-                "Enable Keyboard",
-                "Select Keyboard",
-                "About Bangla Pro"
-        };
-
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("Bangla Pro Settings")
-                .setItems(options, (dialog, which) -> {
-
-                    if (which == 0) {
-                        enableKeyboard();
-                    } else if (which == 1) {
-                        selectKeyboard();
-                    } else {
-                        new android.app.AlertDialog.Builder(this)
-                                .setTitle("About Bangla Pro")
-                                .setMessage(
-                                        "Bangla Pro Keyboard\n" +
-                                        "Developer: HM TIPU SULTAN\n" +
-                                        "Version: 1.0"
-                                )
-                                .setPositiveButton("OK", null)
-                                .show();
-                    }
-
-                })
-                .setNegativeButton("Close", null)
-                .show();
-    }
-
 }
