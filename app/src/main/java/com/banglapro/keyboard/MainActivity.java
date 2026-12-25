@@ -8,7 +8,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -37,11 +36,7 @@ public class MainActivity extends Activity {
         return drawable;
     }
 
-    private TextView createText(
-        String value,
-        int size,
-        int color
-    ) {
+    private TextView createText(String value, int size, int color) {
         TextView text = new TextView(this);
         text.setText(value);
         text.setTextSize(size);
@@ -63,75 +58,49 @@ public class MainActivity extends Activity {
 
         scroll.addView(mainLayout);
 
-        // LOGO TITLE
-
         TextView logo = createText(
-            "বাংলা PRO",
-            38,
-            GREEN
+                "বাংলা PRO", 38, GREEN
         );
-
         mainLayout.addView(logo);
 
         TextView subtitle = createText(
-            "SMART BANGLA KEYBOARD",
-            13,
-            WHITE
+                "SMART BANGLA KEYBOARD", 13, WHITE
         );
-
         subtitle.setPadding(0, 8, 0, 25);
         mainLayout.addView(subtitle);
 
-        // WELCOME
-
         TextView welcome = createText(
-            "Welcome to Bangla Pro",
-            22,
-            WHITE
+                "Welcome to Bangla Pro", 22, WHITE
         );
-
         welcome.setPadding(0, 15, 0, 20);
         mainLayout.addView(welcome);
 
-        // ENABLE KEYBOARD
-
         addCard(
-            "⌨",
-            "Enable Keyboard",
-            "Activate Bangla Pro on your phone",
-            this::enableKeyboard
+                "⌨",
+                "Enable Keyboard",
+                "Activate Bangla Pro on your phone",
+                this::enableKeyboard
         );
 
-        // SELECT KEYBOARD
-
         addCard(
-            "✓",
-            "Select Keyboard",
-            "Choose Bangla Pro as your keyboard",
-            this::selectKeyboard
+                "✓",
+                "Select Keyboard",
+                "Choose Bangla Pro as your keyboard",
+                this::selectKeyboard
         );
 
-        // SETTINGS
-
         addCard(
-            "⚙",
-            "Keyboard Settings",
-            "Customize your keyboard",
-            this::openSettings
+                "⚙",
+                "Keyboard Settings",
+                "Customize your keyboard",
+                this::openSettings
         );
-
-        // KEYBOARD PREVIEW
 
         TextView preview = createText(
-            "বাংলা লিখুন সহজে ❤️",
-            25,
-            GREEN
+                "বাংলা লিখুন সহজে ❤️", 25, GREEN
         );
-
         preview.setPadding(0, 30, 0, 30);
         mainLayout.addView(preview);
-
-        // DEVELOPER SECTION
 
         addDeveloperSection();
 
@@ -139,14 +108,165 @@ public class MainActivity extends Activity {
     }
 
     private void addCard(
-        String icon,
-        String title,
-        String description,
-        Runnable action
+            String icon,
+            String title,
+            String description,
+            Runnable action
     ) {
 
         LinearLayout card = new LinearLayout(this);
-
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(18, 18, 18, 18);
-        card.setBackground(rounded(CARD,
+        card.setBackground(rounded(CARD, 20));
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        -1, -2
+                );
+
+        params.setMargins(0, 10, 0, 10);
+
+        TextView heading = createText(
+                icon + "  " + title, 20, GREEN
+        );
+
+        TextView detail = createText(
+                description, 13, WHITE
+        );
+
+        detail.setPadding(0, 12, 0, 5);
+
+        card.addView(heading);
+        card.addView(detail);
+
+        card.setOnClickListener(v -> action.run());
+
+        mainLayout.addView(card, params);
+    }
+
+    private void addDeveloperSection() {
+
+        LinearLayout developerCard = new LinearLayout(this);
+        developerCard.setOrientation(LinearLayout.VERTICAL);
+        developerCard.setPadding(20, 22, 20, 22);
+        developerCard.setBackground(rounded(CARD, 22));
+
+        TextView heading = createText(
+                "DEVELOPER INFORMATION", 19, GREEN
+        );
+
+        heading.setPadding(0, 0, 0, 20);
+        developerCard.addView(heading);
+
+        addDeveloperText(
+                developerCard,
+                "DEVELOPER",
+                "HM TIPU SULTAN"
+        );
+
+        addDeveloperText(
+                developerCard,
+                "FACEBOOK",
+                "@tipusultan8375"
+        );
+
+        addDeveloperText(
+                developerCard,
+                "TIKTOK",
+                "@tipusultan8375"
+        );
+
+        addDeveloperText(
+                developerCard,
+                "LOCATION",
+                "SHIBCHER - MADARIPUR,\nDHAKA, BANGLADESH"
+        );
+
+        TextView copyright = createText(
+                "© 2026 Bangla Pro Keyboard", 12, GRAY
+        );
+
+        copyright.setPadding(0, 22, 0, 0);
+        developerCard.addView(copyright);
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(-1, -2);
+
+        params.setMargins(0, 20, 0, 10);
+
+        mainLayout.addView(developerCard, params);
+    }
+
+    private void addDeveloperText(
+            LinearLayout parent,
+            String label,
+            String value
+    ) {
+
+        TextView text = new TextView(this);
+
+        text.setText(label + "\n" + value);
+        text.setTextColor(WHITE);
+        text.setTextSize(15);
+        text.setGravity(Gravity.CENTER);
+        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setPadding(0, 10, 0, 12);
+
+        parent.addView(text);
+    }
+
+    private void enableKeyboard() {
+
+        Intent intent = new Intent(
+                android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS
+        );
+
+        startActivity(intent);
+    }
+
+    private void selectKeyboard() {
+
+        InputMethodManager imm =
+                (InputMethodManager) getSystemService(
+                        Context.INPUT_METHOD_SERVICE
+                );
+
+        if (imm != null) {
+            imm.showInputMethodPicker();
+        }
+    }
+
+    private void openSettings() {
+
+        String[] options = {
+                "Enable Keyboard",
+                "Select Keyboard",
+                "About Bangla Pro"
+        };
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Bangla Pro Settings")
+                .setItems(options, (dialog, which) -> {
+
+                    if (which == 0) {
+                        enableKeyboard();
+                    } else if (which == 1) {
+                        selectKeyboard();
+                    } else {
+                        new android.app.AlertDialog.Builder(this)
+                                .setTitle("About Bangla Pro")
+                                .setMessage(
+                                        "Bangla Pro Keyboard\n" +
+                                        "Developer: HM TIPU SULTAN\n" +
+                                        "Version: 1.0"
+                                )
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }
+
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+}
