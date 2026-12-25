@@ -52,7 +52,7 @@ public class BanglaKeyboardService extends InputMethodService {
 
         String[][] keys = getKeys();
 
-        for (String row : keys) {
+        for (String[] row : keys) {
             LinearLayout line = new LinearLayout(this);
             line.setGravity(Gravity.CENTER);
 
