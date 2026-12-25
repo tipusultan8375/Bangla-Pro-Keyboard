@@ -5,248 +5,172 @@ import android.content.SharedPreferences;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
+import java.util.Set;
 
 public class BanglaEmojiManager {
 
     private static final String PREFS = "BanglaEmojiSettings";
-    private static final String FAVORITES = "emoji_favorites";
-    private static final String RECENTS = "emoji_recent";
+    private static final String FAVORITES = "favorites";
+    private static final String RECENTS = "recent";
 
-    private final Context context;
+    private static Context appContext;
 
-    public BanglaEmojiManager(Context context) {
-        this.context = context.getApplicationContext();
+    private BanglaEmojiManager() {
+    }
+
+    public static void initialize(Context context) {
+        appContext = context.getApplicationContext();
+    }
+
+    private static SharedPreferences getPrefs() {
+        if (appContext == null) {
+            throw new IllegalStateException(
+                    "BanglaEmojiManager.initialize(context) must be called first."
+            );
+        }
+
+        return appContext.getSharedPreferences(
+                PREFS, Context.MODE_PRIVATE
+        );
     }
 
     public static class Category {
-        public final String name;
-        public final String icon;
-        public final List<String> emojis;
+        public String name;
+        public String icon;
+        public String[] emojis;
 
-        public Category(String name, String icon, String... emojis) {
+        public Category(
+                String name,
+                String icon,
+                String[] emojis
+        ) {
             this.name = name;
             this.icon = icon;
-            this.emojis = Arrays.asList(emojis);
+            this.emojis = emojis;
         }
     }
 
-    public List<Category> getCategories() {
+    public static List<Category> getCategories() {
 
-        List<Category> categories = new ArrayList<>();
+        List<Category> list = new ArrayList<>();
 
-        categories.add(new Category(
-                "Smileys", "😀",
-                "😀","😃","😄","😁","😆","😅","😂",
-                "🤣","😊","😇","🙂","🙃","😉","😍",
-                "🥰","😘","😗","😙","😚","😋","😛",
-                "😜","🤪","😝","🤑","🤗","🤭","🤫",
-                "🤔","🤐","🤨","😐","😑","😶","😏",
-                "😒","🙄","😬","🤥","😌","😔","😪",
-                "🤤","😴","😷","🤒","🤕","🤢","🤮",
-                "🥵","🥶","🥴","😵","🤯","🤠","🥳",
-                "😎","🤓","🧐","😕","😟","🙁","☹️",
-                "😮","😯","😲","😳","🥺","😦","😧",
-                "😨","😰","😥","😢","😭","😱","😖",
-                "😣","😞","😓","😩","😫","🥱","😤",
-                "😡","😠","🤬","😈","👿","💀","☠️"
-        ));
+        list.add(new Category("Smileys", "😀",
+                new String[]{"😀","😃","😄","😁","😂","🤣","😊","😍","🥰","😘","😎","🥳"}));
 
-        categories.add(new Category(
-                "People", "👋",
-                "👋","🤚","🖐️","✋","🖖","👌","🤌",
-                "🤏","✌️","🤞","🫰","🤟","🤘","🤙",
-                "👈","👉","👆","👇","☝️","👍","👎",
-                "✊","👊","🤛","🤜","👏","🙌","👐",
-                "🤲","🤝","🙏","✍️","💪","🦾","🦿",
-                "🦵","🦶","👂","🦻","👃","🧠","🫀",
-                "🫁","🦷","🦴","👀","👁️","👅","👄",
-                "👶","🧒","👦","👧","🧑","👨","👩",
-                "🧔","👴","👵","🙍","🙎","🙅","🙆",
-                "💁","🙋","🧏","🙇","🤦","🤷"
-        ));
+        list.add(new Category("People", "👋",
+                new String[]{"👋","👍","👎","👏","🙏","💪","🤝","🫶","🤗","👌","✌️"}));
 
-        categories.add(new Category(
-                "Animals", "🐶",
-                "🐶","🐱","🐭","🐹","🐰","🦊","🐻",
-                "🐼","🐻‍❄️","🐨","🐯","🦁","🐮","🐷",
-                "🐸","🐵","🙈","🙉","🙊","🐔","🐧",
-                "🐦","🐤","🦆","🦅","🦉","🦇","🐺",
-                "🐗","🐴","🦄","🐝","🪱","🐛","🦋",
-                "🐌","🐞","🐜","🪰","🪲","🦟","🦗",
-                "🕷️","🦂","🐢","🐍","🦎","🦖","🦕",
-                "🐙","🦑","🦐","🦞","🦀","🐠","🐟",
-                "🐬","🐳","🐋","🦈","🐊","🐅","🐆",
-                "🦓","🦍","🦧","🐘","🦛","🦏","🐪",
-                "🐫","🦒","🦘","🐃","🐂","🐄","🐎",
-                "🐖","🐏","🐑","🐐","🦌","🐕","🐈"
-        ));
+        list.add(new Category("Animals", "🐱",
+                new String[]{"🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐯","🦁","🐸","🐵"}));
 
-        categories.add(new Category(
-                "Food", "🍔",
-                "🍏","🍎","🍐","🍊","🍋","🍌","🍉",
-                "🍇","🍓","🫐","🍈","🍒","🍑","🥭",
-                "🍍","🥥","🥝","🍅","🍆","🥑","🥦",
-                "🥬","🥒","🌶️","🫑","🌽","🥕","🧄",
-                "🧅","🥔","🍠","🥐","🥯","🍞","🥖",
-                "🧀","🥚","🍳","🧈","🥞","🧇","🥓",
-                "🥩","🍗","🍖","🌭","🍔","🍟","🍕",
-                "🫓","🥪","🥙","🧆","🌮","🌯","🫔",
-                "🥗","🥘","🫕","🍝","🍜","🍲","🍛",
-                "🍣","🍱","🥟","🍤","🍙","🍚","🍘",
-                "🍥","🥠","🥮","🍢","🍡","🍧","🍨",
-                "🍦","🥧","🧁","🍰","🎂","🍮","🍭",
-                "🍬","🍫","🍿","🍩","🍪","🌰","🥜",
-                "☕","🍵","🧃","🥤","🧋","🍶","🍺"
-        ));
+        list.add(new Category("Food", "🍔",
+                new String[]{"🍎","🍊","🍇","🍉","🍓","🍕","🍔","🍟","🍩","🎂","☕"}));
 
-        categories.add(new Category(
-                "Travel", "🚗",
-                "🚗","🚕","🚙","🚌","🚎","🏎️","🚓",
-                "🚑","🚒","🚐","🛻","🚚","🚛","🚜",
-                "🛵","🏍️","🚲","🛴","🚨","🚔","🚍",
-                "🚘","🚖","✈️","🛫","🛬","🛩️","🚁",
-                "🚀","🛸","🚢","⛵","🚤","🛥️","🚂",
-                "🚆","🚇","🚊","🚉","🚝","🚞","🚋",
-                "🏠","🏡","🏢","🏬","🏥","🏦","🏨",
-                "🏫","🏰","🗼","🗽","⛪","🕌","🛕",
-                "🌋","⛰️","🏔️","🏕️","🏖️","🏝️","🏜️"
-        ));
+        list.add(new Category("Travel", "🚗",
+                new String[]{"🚗","🚕","🚌","🚎","🚲","✈️","🚀","🚢","🏠","🌍"}));
 
-        categories.add(new Category(
-                "Activities", "⚽",
-                "⚽","🏀","🏈","⚾","🥎","🎾","🏐",
-                "🏉","🥏","🎱","🪀","🏓","🏸","🏒",
-                "🏑","🥍","🏏","🪃","🥅","⛳","🪁",
-                "🏹","🎣","🤿","🥊","🥋","🎽","🛹",
-                "🛼","🛷","⛸️","🥌","🎿","⛷️","🏂",
-                "🏋️","🤼","🤸","⛹️","🤺","🤾","🏌️",
-                "🏇","🧘","🏄","🏊","🚣","🧗","🚴",
-                "🎮","🕹️","🎲","♟️","🎯","🎳","🎮",
-                "🎨","🎭","🎤","🎧","🎼","🎹","🥁",
-                "🎷","🎺","🎸","🪕","🎻","🎬","🎟️"
-        ));
+        list.add(new Category("Activities", "⚽",
+                new String[]{"⚽","🏀","🏏","🎮","🎯","🎸","🎤","🏆","🎉","🎊"}));
 
-        categories.add(new Category(
-                "Hearts", "❤️",
-                "❤️","🧡","💛","💚","💙","💜","🖤",
-                "🤍","🤎","🩷","🩵","🩶","💔","❣️",
-                "💕","💞","💓","💗","💖","💘","💝",
-                "💟","♥️","❤️‍🔥","❤️‍🩹","💌","💋",
-                "💯","💢","💥","💫","💦","💨","💬",
-                "💭","💤","✨","🌟","⭐","🔥","⚡"
-        ));
+        list.add(new Category("Hearts", "❤️",
+                new String[]{"❤️","🧡","💛","💚","💙","💜","🖤","🤍","💔","💕","💖"}));
 
-        categories.add(new Category(
-                "Symbols", "💡",
-                "❤️","☑️","✅","❌","❎","➕","➖",
-                "➗","✖️","♻️","⚠️","🚫","⛔","🔞",
-                "🔴","🟠","🟡","🟢","🔵","🟣","⚫",
-                "⚪","🟤","🔺","🔻","🔶","🔷","🔸",
-                "🔹","⭐","🌙","☀️","☁️","🌈","☔",
-                "💧","❄️","🔥","💡","🔔","🔕","🎵",
-                "🎶","©️","®️","™️","🔒","🔓","🔑"
-        ));
+        list.add(new Category("Symbols", "✨",
+                new String[]{"⭐","🌟","✨","🔥","💯","✅","❌","⚡","☀️","🌈"}));
 
-        return categories;
+        return list;
     }
 
-    public List<String> search(String query) {
+    public static void addRecent(String emoji) {
 
-        List<String> result = new ArrayList<>();
-
-        if (query == null || query.trim().isEmpty()) {
-            return result;
-        }
-
-        String q = query.toLowerCase(Locale.ROOT);
-
-        for (Category category : getCategories()) {
-
-            if (category.name.toLowerCase(Locale.ROOT).contains(q)) {
-                result.addAll(category.emojis);
-                continue;
-            }
-
-            // Search by category name.
-            // Emoji characters themselves have no universal text name.
-        }
-
-        return result;
-    }
-
-    public List<String> getFavorites() {
-        return readList(FAVORITES);
-    }
-
-    public List<String> getRecent() {
-        return readList(RECENTS);
-    }
-
-    public void addFavorite(String emoji) {
-
-        List<String> list = getFavorites();
-
-        if (!list.contains(emoji)) {
-            list.add(0, emoji);
-            saveList(FAVORITES, list);
-        }
-    }
-
-    public void removeFavorite(String emoji) {
-
-        List<String> list = getFavorites();
-        list.remove(emoji);
-        saveList(FAVORITES, list);
-    }
-
-    public void addRecent(String emoji) {
+        if (emoji == null || emoji.isEmpty()) return;
 
         List<String> list = getRecent();
 
         list.remove(emoji);
         list.add(0, emoji);
 
-        while (list.size() > 30) {
+        while (list.size() > 50) {
             list.remove(list.size() - 1);
         }
 
         saveList(RECENTS, list);
     }
 
-    private List<String> readList(String key) {
-
-        SharedPreferences prefs =
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-
-        String saved = prefs.getString(key, "");
-
-        List<String> result = new ArrayList<>();
-
-        if (saved != null && !saved.isEmpty()) {
-            result.addAll(Arrays.asList(saved.split(",")));
-        }
-
-        return result;
+    public static List<String> getRecent() {
+        return readList(RECENTS);
     }
 
-    private void saveList(String key, List<String> list) {
+    public static void addFavorite(String emoji) {
 
-        StringBuilder builder = new StringBuilder();
+        if (emoji == null || emoji.isEmpty()) return;
 
-        for (String emoji : list) {
+        List<String> list = getFavorites();
 
-            if (builder.length() > 0) {
-                builder.append(",");
-            }
+        if (!list.contains(emoji)) {
+            list.add(emoji);
+            saveList(FAVORITES, list);
+        }
+    }
 
-            builder.append(emoji);
+    public static void removeFavorite(String emoji) {
+
+        List<String> list = getFavorites();
+
+        list.remove(emoji);
+
+        saveList(FAVORITES, list);
+    }
+
+    public static List<String> getFavorites() {
+        return readList(FAVORITES);
+    }
+
+    public static List<String> search(String query) {
+
+        List<String> results = new ArrayList<>();
+
+        if (query == null || query.trim().isEmpty()) {
+            return results;
         }
 
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit()
-                .putString(key, builder.toString())
+        String search = query.trim().toLowerCase();
+
+        for (Category category : getCategories()) {
+
+            if (category.name.toLowerCase().contains(search)) {
+                results.addAll(Arrays.asList(category.emojis));
+            }
+        }
+
+        return results;
+    }
+
+    private static void saveList(
+            String key,
+            List<String> list
+    ) {
+        Set<String> set = new LinkedHashSet<>(list);
+
+        getPrefs().edit()
+                .putString(key, android.text.TextUtils.join(",", set))
                 .apply();
+    }
+
+    private static List<String> readList(String key) {
+
+        String data = getPrefs().getString(key, "");
+
+        List<String> list = new ArrayList<>();
+
+        if (data == null || data.isEmpty()) {
+            return list;
+        }
+
+        list.addAll(Arrays.asList(data.split(",")));
+
+        return list;
     }
 }
