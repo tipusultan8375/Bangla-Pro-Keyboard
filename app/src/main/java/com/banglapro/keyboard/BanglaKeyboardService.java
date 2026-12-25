@@ -30,7 +30,7 @@ public class BanglaKeyboardService extends InputMethodService {
     private boolean symbolMode = false;
     private boolean extraMode = false;
 
-    private StringBuilder phoneticBuffer = new StringBuilder();
+    private final StringBuilder phoneticBuffer = new StringBuilder();
 
     private final Map<String, String> dictionary = new HashMap<>();
 
@@ -214,7 +214,8 @@ public class BanglaKeyboardService extends InputMethodService {
 
         addToolbarButton(toolbar, "⌫", this::deleteCharacter);
 
-        addToolbarButton(toolbar, "▼", this::requestHideSelf);
+        // Fixed: requestHideSelf requires an integer argument.
+        addToolbarButton(toolbar, "▼", () -> requestHideSelf(0));
 
         keyboard.addView(toolbar,
                 new LinearLayout.LayoutParams(-1, dp(42)));
@@ -252,7 +253,12 @@ public class BanglaKeyboardService extends InputMethodService {
         for (Map.Entry<String, String> entry : dictionary.entrySet()) {
 
             if (entry.getKey().startsWith(prefix)) {
-                suggestions.add(entry.getValue());
+
+                String value = entry.getValue();
+
+                if (!suggestions.contains(value)) {
+                    suggestions.add(value);
+                }
             }
         }
 
@@ -375,6 +381,7 @@ public class BanglaKeyboardService extends InputMethodService {
     private void typePhonetic(String key) {
 
         phoneticBuffer.append(key);
+
         commitText(key);
 
         updateSuggestions();
@@ -434,19 +441,25 @@ public class BanglaKeyboardService extends InputMethodService {
         }, 1);
 
         addBottomButton(row, "SPACE", () -> {
+
             if (englishMode) {
                 convertPhoneticWord();
             }
+
             commitText(" ");
+
         }, 4);
 
         addBottomButton(row, "⌫", this::deleteCharacter, 1);
 
         addBottomButton(row, "↵", () -> {
+
             if (englishMode) {
                 convertPhoneticWord();
             }
+
             commitText("\n");
+
         }, 1);
 
         keyboard.addView(row,
@@ -485,6 +498,7 @@ public class BanglaKeyboardService extends InputMethodService {
         if (connection != null) {
 
             if (englishMode && phoneticBuffer.length() > 0) {
+
                 phoneticBuffer.deleteCharAt(
                         phoneticBuffer.length() - 1);
             }
@@ -507,6 +521,7 @@ public class BanglaKeyboardService extends InputMethodService {
     private GradientDrawable background(int color, int radius) {
 
         GradientDrawable drawable = new GradientDrawable();
+
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radius));
 
