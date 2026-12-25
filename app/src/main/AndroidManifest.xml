@@ -18,6 +18,18 @@
 
         </activity>
 
+        <activity
+            android:name=".KeyboardSettingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".BanglaEmojiActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".BanglaGifActivity"
+            android:exported="false" />
+
         <service
             android:name=".BanglaKeyboardService"
             android:label="Bangla Pro Keyboard"
