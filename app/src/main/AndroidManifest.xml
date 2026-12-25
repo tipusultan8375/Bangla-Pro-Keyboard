@@ -7,6 +7,7 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
+        <!-- Main Activity -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -18,18 +19,27 @@
 
         </activity>
 
+        <!-- Keyboard Settings -->
         <activity
             android:name=".KeyboardSettingsActivity"
             android:exported="false" />
 
+        <!-- Emoji Activity -->
         <activity
             android:name=".BanglaEmojiActivity"
             android:exported="false" />
 
+        <!-- GIF and Sticker Activity -->
         <activity
             android:name=".BanglaGifActivity"
             android:exported="false" />
 
+        <!-- Voice Typing Activity -->
+        <activity
+            android:name=".BanglaVoiceActivity"
+            android:exported="false" />
+
+        <!-- Keyboard Service -->
         <service
             android:name=".BanglaKeyboardService"
             android:label="Bangla Pro Keyboard"
