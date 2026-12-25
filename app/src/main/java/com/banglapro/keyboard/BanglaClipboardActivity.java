@@ -1,12 +1,13 @@
 package com.banglapro.keyboard;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -42,6 +43,14 @@ public class BanglaClipboardActivity extends Activity {
         title.setPadding(0, 10, 0, 20);
         root.addView(title);
 
+        Button saveButton = new Button(this);
+        saveButton.setText("📥 Save Current Clipboard");
+        saveButton.setTextColor(Color.BLACK);
+        saveButton.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(GREEN)
+        );
+        root.addView(saveButton);
+
         Button clearButton = new Button(this);
         clearButton.setText("Clear All History");
         clearButton.setTextColor(WHITE);
@@ -50,7 +59,6 @@ public class BanglaClipboardActivity extends Activity {
                         Color.rgb(170, 35, 35)
                 )
         );
-
         root.addView(clearButton);
 
         ScrollView scrollView = new ScrollView(this);
@@ -76,14 +84,16 @@ public class BanglaClipboardActivity extends Activity {
         closeButton.setBackgroundTintList(
                 android.content.res.ColorStateList.valueOf(GREEN)
         );
-
         root.addView(closeButton);
 
         setContentView(root);
 
+        saveButton.setOnClickListener(v -> saveCurrentClipboard());
+
         clearButton.setOnClickListener(v -> {
             BanglaClipboardManager.clear(this);
             loadHistory();
+
             Toast.makeText(
                     this,
                     "Clipboard history cleared",
@@ -94,6 +104,66 @@ public class BanglaClipboardActivity extends Activity {
         closeButton.setOnClickListener(v -> finish());
 
         loadHistory();
+    }
+
+    private void saveCurrentClipboard() {
+
+        try {
+            ClipboardManager clipboard =
+                    (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+
+            if (clipboard == null || !clipboard.hasPrimaryClip()) {
+                Toast.makeText(
+                        this,
+                        "Clipboard is empty",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
+            }
+
+            ClipData clip = clipboard.getPrimaryClip();
+
+            if (clip == null || clip.getItemCount() == 0) {
+                Toast.makeText(
+                        this,
+                        "Clipboard is empty",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
+            }
+
+            CharSequence copiedText =
+                    clip.getItemAt(0).coerceToText(this);
+
+            if (copiedText == null || copiedText.toString().trim().isEmpty()) {
+                Toast.makeText(
+                        this,
+                        "No text found in clipboard",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
+            }
+
+            BanglaClipboardManager.add(
+                    this,
+                    copiedText.toString()
+            );
+
+            loadHistory();
+
+            Toast.makeText(
+                    this,
+                    "Text saved to clipboard history",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+        } catch (Exception e) {
+            Toast.makeText(
+                    this,
+                    "Could not read clipboard",
+                    Toast.LENGTH_SHORT
+            ).show();
+        }
     }
 
     private void loadHistory() {
@@ -119,14 +189,11 @@ public class BanglaClipboardActivity extends Activity {
         for (String item : history) {
 
             TextView textView = new TextView(this);
-
             textView.setText(item);
             textView.setTextColor(WHITE);
             textView.setTextSize(16);
             textView.setPadding(16, 18, 16, 18);
-            textView.setBackgroundTintList(
-                    android.content.res.ColorStateList.valueOf(CARD)
-            );
+            textView.setBackgroundColor(CARD);
 
             LinearLayout.LayoutParams params =
                     new LinearLayout.LayoutParams(
